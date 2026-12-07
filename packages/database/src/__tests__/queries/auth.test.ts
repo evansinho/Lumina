@@ -99,7 +99,7 @@ describe('Auth Queries', () => {
         expect(result).toBeUndefined();
       });
 
-      test.skip('should be case-insensitive', async () => {
+      test('should be case-insensitive', async () => {
         const user = createSampleUser({ email: 'CaseSensitive@Example.com' });
         await createUser(db, user);
 
@@ -125,7 +125,7 @@ describe('Auth Queries', () => {
     });
 
     describe('deleteUser', () => {
-      test.skip('should delete a user', async () => {
+      test('should delete a user', async () => {
         const user = createSampleUser();
         const userId = await createUser(db, user);
 
@@ -259,7 +259,7 @@ describe('Auth Queries', () => {
         expect(keys).toEqual([]);
       });
 
-      test.skip('should order by creation date descending', async () => {
+      test('should order by creation date descending', async () => {
         const key1 = createSampleApiKey({ customerId: 'customer-1', apiKey: 'lum_old' });
         const key2 = createSampleApiKey({ customerId: 'customer-1', apiKey: 'lum_new' });
 
@@ -302,7 +302,7 @@ describe('Auth Queries', () => {
     });
 
     describe('deleteApiKey', () => {
-      test.skip('should delete an API key', async () => {
+      test('should delete an API key', async () => {
         const apiKey = createSampleApiKey({ apiKey: 'lum_delete_me' });
         await createApiKey(db, apiKey);
 
@@ -313,7 +313,7 @@ describe('Auth Queries', () => {
         expect(result).toBeUndefined();
       });
 
-      test.skip('should return false for non-existent key', async () => {
+      test('should return false for non-existent key', async () => {
         const deleted = await deleteApiKey(db, 'lum_nonexistent');
         expect(deleted).toBe(false);
       });

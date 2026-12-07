@@ -5,6 +5,10 @@
 
 import { createDatabase, runMigrations, type Database } from '../../index';
 import type postgres from 'postgres';
+import { resolve } from 'node:path';
+
+// Resolve relative to this file so tests work from any working directory
+const MIGRATIONS_FOLDER = resolve(import.meta.dir, '../../migrations');
 
 /**
  * Setup test database connection and run migrations
@@ -18,11 +22,12 @@ export async function setupTestDatabase(): Promise<{
   const { db, client } = createDatabase({
     connectionString: testDbUrl,
     max: 5, // Smaller pool for tests
+    onNotice: () => {}, // Silence NOTICEs such as "truncate cascades to table"
   });
 
   // Run migrations to set up schema
   try {
-    await runMigrations(db, './src/migrations');
+    await runMigrations(db, MIGRATIONS_FOLDER);
   } catch (error) {
     // Migrations might already be applied, continue
     console.log('Migrations already applied or error:', error);

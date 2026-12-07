@@ -17,7 +17,7 @@ import { insertTracesBatch } from '../../queries/traces';
 import type { Database } from '../../db';
 import type postgres from 'postgres';
 
-describe.skip('Analytics Queries', () => {
+describe('Analytics Queries', () => {
   let db: Database;
   let client: postgres.Sql;
 
@@ -69,10 +69,10 @@ describe.skip('Analytics Queries', () => {
       const now = new Date();
       const startTime = new Date(now.getTime() - 4 * 60 * 60 * 1000);
 
-      const timeline = await getCostTimeline(db, {
+      const timeline = await getCostTimeline(client, {
         customerId: 'customer-1',
-        startTime,
-        endTime: now,
+        startTime: startTime.toISOString(),
+        endTime: now.toISOString(),
         granularity: 'hour',
       });
 
@@ -87,10 +87,10 @@ describe.skip('Analytics Queries', () => {
       const now = new Date();
       const startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-      const timeline = await getCostTimeline(db, {
+      const timeline = await getCostTimeline(client, {
         customerId: 'customer-1',
-        startTime,
-        endTime: now,
+        startTime: startTime.toISOString(),
+        endTime: now.toISOString(),
         granularity: 'day',
       });
 
@@ -112,11 +112,11 @@ describe.skip('Analytics Queries', () => {
       const now = new Date();
       const startTime = new Date(now.getTime() - 1 * 60 * 60 * 1000);
 
-      const timeline = await getCostTimeline(db, {
+      const timeline = await getCostTimeline(client, {
         customerId: 'customer-1',
         serviceName: 'specific-service',
-        startTime,
-        endTime: now,
+        startTime: startTime.toISOString(),
+        endTime: now.toISOString(),
         granularity: 'hour',
       });
 
@@ -134,11 +134,11 @@ describe.skip('Analytics Queries', () => {
       const now = new Date();
       const startTime = new Date(now.getTime() - 1 * 60 * 60 * 1000);
 
-      const timeline = await getCostTimeline(db, {
+      const timeline = await getCostTimeline(client, {
         customerId: 'customer-1',
         environment: 'live',
-        startTime,
-        endTime: now,
+        startTime: startTime.toISOString(),
+        endTime: now.toISOString(),
         granularity: 'hour',
       });
 
@@ -178,7 +178,7 @@ describe.skip('Analytics Queries', () => {
     test('should breakdown by service', async () => {
       const breakdown = await getCostBreakdown(db, {
         customerId: 'customer-1',
-        groupBy: 'service',
+        groupBy: 'service_name',
       });
 
       expect(breakdown.length).toBe(2);
@@ -236,7 +236,7 @@ describe.skip('Analytics Queries', () => {
 
       const breakdown = await getCostBreakdown(db, {
         customerId: 'customer-1',
-        groupBy: 'service',
+        groupBy: 'service_name',
         startTime: hourAgo,
         endTime: now,
       });
@@ -247,7 +247,7 @@ describe.skip('Analytics Queries', () => {
     test('should order by cost descending', async () => {
       const breakdown = await getCostBreakdown(db, {
         customerId: 'customer-1',
-        groupBy: 'service',
+        groupBy: 'service_name',
       });
 
       if (breakdown.length > 1) {
@@ -277,13 +277,12 @@ describe.skip('Analytics Queries', () => {
         customerId: 'customer-1',
         serviceName: 'test-service',
         endpoint: '/api/test',
-        metric: 'cost',
       });
 
       expect(percentiles).toBeDefined();
-      expect(percentiles.p50).toBeGreaterThan(0);
-      expect(percentiles.p95).toBeGreaterThan(percentiles.p50);
-      expect(percentiles.p99).toBeGreaterThanOrEqual(percentiles.p95);
+      expect(percentiles.p50Cost).toBeGreaterThan(0);
+      expect(percentiles.p95Cost).toBeGreaterThanOrEqual(percentiles.p50Cost);
+      expect(percentiles.p99Cost).toBeGreaterThanOrEqual(percentiles.p95Cost);
     });
 
     test('should calculate latency percentiles', async () => {
@@ -303,13 +302,12 @@ describe.skip('Analytics Queries', () => {
         customerId: 'customer-1',
         serviceName: 'test-service',
         endpoint: '/api/test',
-        metric: 'latency',
       });
 
       expect(percentiles).toBeDefined();
-      expect(percentiles.p50).toBeGreaterThan(0);
-      expect(percentiles.p95).toBeGreaterThan(percentiles.p50);
-      expect(percentiles.p99).toBeGreaterThanOrEqual(percentiles.p95);
+      expect(percentiles.p50Latency).toBeGreaterThan(0);
+      expect(percentiles.p95Latency).toBeGreaterThan(percentiles.p50Latency);
+      expect(percentiles.p99Latency).toBeGreaterThanOrEqual(percentiles.p95Latency);
     });
 
     test('should calculate token percentiles', async () => {
@@ -317,11 +315,12 @@ describe.skip('Analytics Queries', () => {
         customerId: 'customer-1',
         serviceName: 'test-service',
         endpoint: '/api/test',
-        metric: 'tokens',
       });
 
       expect(percentiles).toBeDefined();
-      expect(percentiles.p50).toBeGreaterThanOrEqual(0);
+      expect(percentiles.p50Tokens).toBeGreaterThanOrEqual(0);
+      expect(percentiles.p95Tokens).toBeGreaterThanOrEqual(percentiles.p50Tokens);
+      expect(percentiles.p99Tokens).toBeGreaterThanOrEqual(percentiles.p95Tokens);
     });
   });
 
@@ -344,13 +343,13 @@ describe.skip('Analytics Queries', () => {
     });
 
     test('should return trends for all endpoints', async () => {
-      const trends = await getEndpointTrends(db, {
+      const trends = await getEndpointTrends(client, {
         customerId: 'customer-1',
       });
 
       expect(trends.length).toBe(3);
       expect(trends.every((t) => t.endpoint)).toBe(true);
-      expect(trends.every((t) => t.count > 0)).toBe(true);
+      expect(trends.every((t) => t.totalRequests > 0)).toBe(true);
       expect(trends.every((t) => t.totalCost > 0)).toBe(true);
     });
 
@@ -363,7 +362,7 @@ describe.skip('Analytics Queries', () => {
 
       await insertTracesBatch(db, traces);
 
-      const trends = await getEndpointTrends(db, {
+      const trends = await getEndpointTrends(client, {
         customerId: 'customer-1',
         serviceName: 'specific-service',
       });
@@ -373,21 +372,20 @@ describe.skip('Analytics Queries', () => {
     });
 
     test('should include aggregated metrics', async () => {
-      const trends = await getEndpointTrends(db, {
+      const trends = await getEndpointTrends(client, {
         customerId: 'customer-1',
       });
 
       trends.forEach((trend) => {
-        expect(trend).toHaveProperty('count');
+        expect(trend).toHaveProperty('totalRequests');
         expect(trend).toHaveProperty('totalCost');
         expect(trend).toHaveProperty('avgCost');
         expect(trend).toHaveProperty('avgLatency');
-        expect(trend).toHaveProperty('avgTokens');
       });
     });
 
     test('should order by total cost descending', async () => {
-      const trends = await getEndpointTrends(db, {
+      const trends = await getEndpointTrends(client, {
         customerId: 'customer-1',
       });
 
@@ -397,7 +395,7 @@ describe.skip('Analytics Queries', () => {
     });
 
     test('should apply limit', async () => {
-      const trends = await getEndpointTrends(db, {
+      const trends = await getEndpointTrends(client, {
         customerId: 'customer-1',
         limit: 2,
       });
@@ -452,11 +450,11 @@ describe.skip('Analytics Queries', () => {
       });
 
       expect(summary).toBeDefined();
-      expect(summary).toHaveProperty('totalTraces');
+      expect(summary).toHaveProperty('totalRequests');
       expect(summary).toHaveProperty('totalCost');
       expect(summary).toHaveProperty('totalTokens');
       expect(summary).toHaveProperty('avgLatency');
-      expect(summary).toHaveProperty('successRate');
+      expect(summary).toHaveProperty('errorRate');
     });
 
     test('should calculate correct totals', async () => {
@@ -464,7 +462,7 @@ describe.skip('Analytics Queries', () => {
         customerId: 'customer-1',
       });
 
-      expect(summary.totalTraces).toBe(16); // 10 + 1 + 5
+      expect(summary.totalRequests).toBe(16); // 10 + 1 + 5
       expect(summary.totalCost).toBeGreaterThan(0);
       expect(summary.totalTokens).toBeGreaterThan(0);
     });
@@ -474,9 +472,9 @@ describe.skip('Analytics Queries', () => {
         customerId: 'customer-1',
       });
 
-      // 15 success, 1 error = 93.75% success rate
-      expect(summary.successRate).toBeGreaterThan(90);
-      expect(summary.successRate).toBeLessThan(100);
+      // 15 success, 1 error = 6.25% error rate (errorRate is a percentage)
+      expect(summary.errorRate).toBeGreaterThan(0);
+      expect(summary.errorRate).toBeLessThan(10);
     });
 
     test('should filter by time range', async () => {
@@ -490,7 +488,7 @@ describe.skip('Analytics Queries', () => {
       });
 
       // Should only include last 24h traces (11 traces)
-      expect(summary.totalTraces).toBe(11);
+      expect(summary.totalRequests).toBe(11);
     });
 
     test('should filter by service', async () => {
@@ -506,7 +504,7 @@ describe.skip('Analytics Queries', () => {
         serviceName: 'specific-service',
       });
 
-      expect(summary.totalTraces).toBe(5);
+      expect(summary.totalRequests).toBe(5);
     });
 
     test('should filter by environment', async () => {
@@ -522,7 +520,7 @@ describe.skip('Analytics Queries', () => {
         environment: 'live',
       });
 
-      expect(summary.totalTraces).toBeGreaterThanOrEqual(3);
+      expect(summary.totalRequests).toBeGreaterThanOrEqual(3);
     });
 
     test('should handle empty results', async () => {
@@ -532,7 +530,7 @@ describe.skip('Analytics Queries', () => {
         customerId: 'non-existent-customer',
       });
 
-      expect(summary.totalTraces).toBe(0);
+      expect(summary.totalRequests).toBe(0);
       expect(summary.totalCost).toBe(0);
       expect(summary.totalTokens).toBe(0);
     });

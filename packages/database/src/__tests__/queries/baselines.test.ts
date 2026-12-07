@@ -177,21 +177,21 @@ describe('Baselines Queries', () => {
       expect(results.every((b) => b.windowSize === '24h')).toBe(true);
     });
 
-    test.skip('should order by updated date', async () => {
+    test('should order by updated date', async () => {
       const results = await getAllBaselines(db);
 
       // Should be ordered by updatedAt DESC
       expect(results.length).toBeGreaterThan(0);
       if (results.length > 1) {
-        const first = new Date(results[0].updatedAt).getTime();
-        const second = new Date(results[1].updatedAt).getTime();
+        const first = new Date(results[0].lastUpdated).getTime();
+        const second = new Date(results[1].lastUpdated).getTime();
         expect(first).toBeGreaterThanOrEqual(second);
       }
     });
   });
 
   describe('deleteBaseline', () => {
-    test.skip('should delete a baseline', async () => {
+    test('should delete a baseline', async () => {
       const baseline = createSampleBaseline({
         serviceName: 'test-service',
         endpoint: '/api/test',
