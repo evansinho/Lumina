@@ -72,8 +72,8 @@ describe('Traces Queries', () => {
       expect(result).toBeDefined();
     });
 
-    test.skip('should handle empty batch', async () => {
-      await expect(insertTracesBatch(db, [])).resolves.not.toThrow();
+    test('should handle empty batch', async () => {
+      await expect(insertTracesBatch(db, [])).resolves.toBeUndefined();
     });
   });
 

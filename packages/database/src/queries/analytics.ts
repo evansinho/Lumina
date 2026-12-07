@@ -179,6 +179,9 @@ export interface PercentileResult {
   p50Latency: number;
   p95Latency: number;
   p99Latency: number;
+  p50Tokens: number;
+  p95Tokens: number;
+  p99Tokens: number;
 }
 
 /**
@@ -229,6 +232,9 @@ export async function getPercentiles(
       p50Latency: sql<number>`PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY ${traces.latencyMs})::float`,
       p95Latency: sql<number>`PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ${traces.latencyMs})::float`,
       p99Latency: sql<number>`PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY ${traces.latencyMs})::float`,
+      p50Tokens: sql<number>`PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY ${traces.tokens})::float`,
+      p95Tokens: sql<number>`PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ${traces.tokens})::float`,
+      p99Tokens: sql<number>`PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY ${traces.tokens})::float`,
     })
     .from(traces)
     .where(and(...conditions));
@@ -241,6 +247,9 @@ export async function getPercentiles(
       p50Latency: 0,
       p95Latency: 0,
       p99Latency: 0,
+      p50Tokens: 0,
+      p95Tokens: 0,
+      p99Tokens: 0,
     }
   );
 }
@@ -357,6 +366,7 @@ export async function getAnalyticsSummary(
   db: Database,
   options: {
     customerId: string;
+    serviceName?: string;
     startTime?: Date;
     endTime?: Date;
     environment?: 'live' | 'test';
@@ -372,6 +382,10 @@ export async function getAnalyticsSummary(
   uniqueModels: number;
 }> {
   const conditions = [eq(traces.customerId, options.customerId)];
+
+  if (options.serviceName) {
+    conditions.push(eq(traces.serviceName, options.serviceName));
+  }
 
   if (options.startTime) {
     conditions.push(gte(traces.timestamp, options.startTime));

@@ -61,7 +61,7 @@ describe('Alerts Queries', () => {
     });
   });
 
-  describe.skip('insertAlertsBatch', () => {
+  describe('insertAlertsBatch', () => {
     test('should insert multiple alerts', async () => {
       const trace = createSampleTrace();
       await insertTrace(db, trace);
@@ -75,8 +75,9 @@ describe('Alerts Queries', () => {
       const alertIds = await insertAlertsBatch(db, alerts);
       expect(alertIds.length).toBe(3);
 
-      const counts = await getAlertCounts(db, { customerId: trace.customerId });
-      expect(counts.total).toBe(3);
+      for (const id of alertIds) {
+        expect(await getAlertById(db, id)).toBeDefined();
+      }
     });
 
     test('should handle empty batch', async () => {
@@ -84,7 +85,7 @@ describe('Alerts Queries', () => {
     });
   });
 
-  describe.skip('getAlertById', () => {
+  describe('getAlertById', () => {
     test('should retrieve alert by ID', async () => {
       const trace = createSampleTrace();
       await insertTrace(db, trace);
@@ -100,12 +101,12 @@ describe('Alerts Queries', () => {
     });
 
     test('should return undefined for non-existent alert', async () => {
-      const result = await getAlertById(db, 'non-existent-alert-id');
+      const result = await getAlertById(db, '00000000-0000-0000-0000-000000000000');
       expect(result).toBeUndefined();
     });
   });
 
-  describe.skip('getAlertWithTrace', () => {
+  describe('getAlertWithTrace', () => {
     test('should retrieve alert with joined trace data', async () => {
       const trace = createSampleTrace({ prompt: 'Test prompt', response: 'Test response' });
       await insertTrace(db, trace);
@@ -116,13 +117,13 @@ describe('Alerts Queries', () => {
       const result = await getAlertWithTrace(db, alertId);
       expect(result).toBeDefined();
       expect(result?.alertId).toBe(alertId);
-      expect(result?.prompt).toBe('Test prompt');
-      expect(result?.response).toBe('Test response');
-      expect(result?.model).toBe(trace.model);
+      expect(result?.trace?.prompt).toBe('Test prompt');
+      expect(result?.trace?.response).toBe('Test response');
+      expect(result?.alertType).toBe(alert.alertType);
     });
 
     test('should return undefined for non-existent alert', async () => {
-      const result = await getAlertWithTrace(db, 'non-existent-alert-id');
+      const result = await getAlertWithTrace(db, '00000000-0000-0000-0000-000000000000');
       expect(result).toBeUndefined();
     });
   });
@@ -265,7 +266,7 @@ describe('Alerts Queries', () => {
     });
   });
 
-  describe.skip('getAlertCounts', () => {
+  describe('getAlertCounts', () => {
     beforeEach(async () => {
       const trace = createSampleTrace({ customerId: 'customer-1' });
       await insertTrace(db, trace);
@@ -289,25 +290,24 @@ describe('Alerts Queries', () => {
       ]);
     });
 
-    test('should count alerts by status', async () => {
-      const counts = await getAlertCounts(db, { customerId: 'customer-1' });
+    test('should count only pending alerts', async () => {
+      const counts = await getAlertCounts(db, 'customer-1');
 
-      expect(counts.total).toBe(3);
-      expect(counts.pending).toBe(1);
-      expect(counts.acknowledged).toBe(1);
-      expect(counts.resolved).toBe(1);
+      // getAlertCounts only includes pending alerts, grouped by type and severity
+      const total = counts.reduce((sum, c) => sum + c.count, 0);
+      expect(total).toBe(1);
     });
 
-    test('should count high severity alerts', async () => {
-      const counts = await getAlertCounts(db, { customerId: 'customer-1' });
+    test('should group counts by severity', async () => {
+      const counts = await getAlertCounts(db, 'customer-1');
 
-      expect(counts.high).toBe(1);
-      expect(counts.medium).toBe(1);
-      expect(counts.low).toBe(1);
+      expect(counts).toHaveLength(1);
+      expect(counts[0].severity).toBe('HIGH');
+      expect(counts[0].count).toBe(1);
     });
   });
 
-  describe.skip('deleteOldAlerts', () => {
+  describe('deleteOldAlerts', () => {
     test('should delete alerts older than cutoff date', async () => {
       const oldDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // 90 days ago
       const recentDate = new Date();

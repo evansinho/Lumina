@@ -1,4 +1,4 @@
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import type { Database } from '../db';
 import { apiKeys, users, type ApiKey, type NewApiKey, type User, type NewUser } from '../schema';
 
@@ -28,7 +28,11 @@ export async function getApiKey(db: Database, apiKey: string): Promise<ApiKey | 
  * ```
  */
 export async function getApiKeysForCustomer(db: Database, customerId: string): Promise<ApiKey[]> {
-  return await db.select().from(apiKeys).where(eq(apiKeys.customerId, customerId));
+  return await db
+    .select()
+    .from(apiKeys)
+    .where(eq(apiKeys.customerId, customerId))
+    .orderBy(desc(apiKeys.createdAt));
 }
 
 /**
@@ -89,11 +93,17 @@ export async function activateApiKey(db: Database, apiKey: string): Promise<void
  *
  * @example
  * ```typescript
- * await deleteApiKey(db, 'lum_abc123xyz');
+ * const deleted = await deleteApiKey(db, 'lum_abc123xyz');
  * ```
+ *
+ * @returns true if a key was deleted, false if no such key existed
  */
-export async function deleteApiKey(db: Database, apiKey: string): Promise<void> {
-  await db.delete(apiKeys).where(eq(apiKeys.apiKey, apiKey));
+export async function deleteApiKey(db: Database, apiKey: string): Promise<boolean> {
+  const deleted = await db
+    .delete(apiKeys)
+    .where(eq(apiKeys.apiKey, apiKey))
+    .returning({ apiKey: apiKeys.apiKey });
+  return deleted.length > 0;
 }
 
 /**
@@ -122,7 +132,11 @@ export async function getUserById(db: Database, userId: string): Promise<User | 
  * ```
  */
 export async function getUserByEmail(db: Database, email: string): Promise<User | undefined> {
-  const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = lower(${email})`)
+    .limit(1);
   return result[0];
 }
 

@@ -14,16 +14,13 @@ import {
   replaySets,
   replayResults,
 } from '../schema';
-import type { Database } from '../db';
 import type postgres from 'postgres';
 
-describe.skip('Schema Definitions', () => {
-  let db: Database;
+describe('Schema Definitions', () => {
   let client: postgres.Sql;
 
   beforeAll(async () => {
     const setup = await setupTestDatabase();
-    db = setup.db;
     client = setup.client;
   });
 
@@ -32,17 +29,15 @@ describe.skip('Schema Definitions', () => {
   });
 
   test('traces table should exist with correct columns', async () => {
-    const result = await db.execute(
-      `SELECT column_name, data_type, is_nullable
+    const result = await client.unsafe(`SELECT column_name, data_type, is_nullable
        FROM information_schema.columns
        WHERE table_name = 'traces'
-       ORDER BY ordinal_position`
-    );
+       ORDER BY ordinal_position`);
 
-    expect(result.rows.length).toBeGreaterThan(20); // Should have 26+ columns
+    expect(result.length).toBeGreaterThan(20); // Should have 26+ columns
 
     // Check key columns exist
-    const columnNames = result.rows.map((r: any) => r.column_name);
+    const columnNames = result.map((r: any) => r.column_name);
     expect(columnNames).toContain('trace_id');
     expect(columnNames).toContain('span_id');
     expect(columnNames).toContain('customer_id');
@@ -51,43 +46,35 @@ describe.skip('Schema Definitions', () => {
   });
 
   test('traces table should have composite primary key', async () => {
-    const result = await db.execute(
-      `SELECT constraint_name, constraint_type
+    const result = await client.unsafe(`SELECT constraint_name, constraint_type
        FROM information_schema.table_constraints
-       WHERE table_name = 'traces' AND constraint_type = 'PRIMARY KEY'`
-    );
+       WHERE table_name = 'traces' AND constraint_type = 'PRIMARY KEY'`);
 
-    expect(result.rows.length).toBe(1);
+    expect(result.length).toBe(1);
   });
 
   test('alerts table should have foreign key to traces', async () => {
-    const result = await db.execute(
-      `SELECT constraint_name
+    const result = await client.unsafe(`SELECT constraint_name
        FROM information_schema.table_constraints
-       WHERE table_name = 'alerts' AND constraint_type = 'FOREIGN KEY'`
-    );
+       WHERE table_name = 'alerts' AND constraint_type = 'FOREIGN KEY'`);
 
-    expect(result.rows.length).toBeGreaterThan(0);
+    expect(result.length).toBeGreaterThan(0);
   });
 
   test('cost_baselines table should have unique constraint', async () => {
-    const result = await db.execute(
-      `SELECT constraint_name
+    const result = await client.unsafe(`SELECT constraint_name
        FROM information_schema.table_constraints
-       WHERE table_name = 'cost_baselines' AND constraint_type = 'UNIQUE'`
-    );
+       WHERE table_name = 'cost_baselines' AND constraint_type = 'UNIQUE'`);
 
-    expect(result.rows.length).toBeGreaterThan(0);
+    expect(result.length).toBeGreaterThan(0);
   });
 
   test('all required indexes should exist', async () => {
-    const result = await db.execute(
-      `SELECT indexname
+    const result = await client.unsafe(`SELECT indexname
        FROM pg_indexes
-       WHERE tablename IN ('traces', 'alerts', 'cost_baselines')`
-    );
+       WHERE tablename IN ('traces', 'alerts', 'cost_baselines')`);
 
-    expect(result.rows.length).toBeGreaterThan(10); // Should have multiple indexes
+    expect(result.length).toBeGreaterThan(10); // Should have multiple indexes
   });
 
   test('schema exports should be defined', () => {

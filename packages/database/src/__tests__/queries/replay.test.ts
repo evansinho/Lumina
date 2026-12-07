@@ -8,7 +8,7 @@ import { setupTestDatabase, closeTestDatabase, resetTestDatabase } from '../help
 import type { Database } from '../../db';
 import type postgres from 'postgres';
 
-describe.skip('Replay Queries', () => {
+describe('Replay Queries', () => {
   let db: Database;
   let client: postgres.Sql;
 

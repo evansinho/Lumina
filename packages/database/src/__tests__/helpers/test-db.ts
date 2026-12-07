@@ -18,6 +18,7 @@ export async function setupTestDatabase(): Promise<{
   const { db, client } = createDatabase({
     connectionString: testDbUrl,
     max: 5, // Smaller pool for tests
+    onNotice: () => {}, // Silence NOTICEs such as "truncate cascades to table"
   });
 
   // Run migrations to set up schema

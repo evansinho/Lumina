@@ -12,6 +12,8 @@ export interface DatabaseConfig {
   max?: number;
   idleTimeout?: number;
   connectTimeout?: number;
+  /** Handler for server NOTICE messages. Defaults to postgres-js (console logging). */
+  onNotice?: (notice: postgres.Notice) => void;
 }
 
 /**
@@ -48,6 +50,7 @@ export function createDatabase(config: DatabaseConfig): {
     max: config.max ?? 10, // Maximum pool size
     idle_timeout: config.idleTimeout ?? 20, // Close idle connections after 20s
     connect_timeout: config.connectTimeout ?? 10, // Connection timeout
+    ...(config.onNotice ? { onnotice: config.onNotice } : {}),
   });
 
   // Create Drizzle instance with schema
